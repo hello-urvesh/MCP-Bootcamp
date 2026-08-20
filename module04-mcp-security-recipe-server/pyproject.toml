@@ -1,0 +1,14 @@
+[project]
+name = "module-04-mcp"
+version = "0.1.0"
+description = "Module 04: From a Simple MCP Tool to a Security Recipe Server"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "fastmcp==3.4.4",
+]
+
+[dependency-groups]
+dev = [
+    "pytest",
+]
