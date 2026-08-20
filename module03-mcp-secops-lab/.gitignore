@@ -1,0 +1,14 @@
+# Never commit credentials or machine specific absolute paths.
+.env
+*.local.json
+config/*.local.json
+
+# The module warns that a project level MCP config can be committed by accident
+# when it contains a credential or a machine specific path. Copy the templates
+# in config/ to a .local.json name before filling them in.
+
+# Detection corpora are cloned into the lab workspace, not into this package.
+detections/
+sigma/
+security_content/
+detection-rules/

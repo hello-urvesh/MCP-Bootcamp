@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "security-detections-hosted": {
+      "url": "https://detect.michaelhaag.org/api/mcp/mcp",
+      "headers": {
+        "Authorization": "Bearer REPLACE_WITH_HOSTED_TOKEN"
+      }
+    }
+  }
+}

@@ -1,0 +1,2 @@
+{"timestamp": "2026-08-07T01:14:00Z", "event": "login_failure", "user": "a.patel", "source_ip": "198.51.100.42"}
+{"timestamp": "2026-08-07T01:15:22Z", "event": "login_success", "user": "a.patel", "source_ip": "198.51.100.42"}

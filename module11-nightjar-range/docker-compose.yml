@@ -1,0 +1,143 @@
+name: nightjar-range
+
+services:
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.15.3
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - xpack.ml.enabled=false
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
+      - bootstrap.memory_lock=false
+    ulimits:
+      memlock: { soft: -1, hard: -1 }
+    mem_limit: 1536m
+    networks: [nightjar-net]
+
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.15.3
+    depends_on:
+      es-seed:
+        condition: service_completed_successfully
+    environment:
+      - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+      - SERVER_HOST=0.0.0.0
+    mem_limit: 1200m
+    ports:
+      - "5601:5601"
+    networks: [nightjar-net]
+
+  es-seed:
+    build: ./es-seed
+    depends_on:
+      elasticsearch:
+        condition: service_started
+    environment:
+      - ES_URL=http://elasticsearch:9200
+      - NIGHTJAR_DATA=/data
+    volumes:
+      - nightjar_data:/data
+    networks: [nightjar-net]
+    restart: "no"
+
+  nightjar:
+    build: ./nightjar
+    depends_on:
+      es-seed:
+        condition: service_completed_successfully
+    environment:
+      - ES_URL=http://elasticsearch:9200
+      - NIGHTJAR_DATA=/data
+    volumes:
+      - nightjar_data:/data
+    networks: [nightjar-net]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('localhost',8000),3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 5s
+
+  metadata:
+    build: ./metadata
+    volumes:
+      - nightjar_data:/data
+    networks: [nightjar-net]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:80/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  sink:
+    build: ./sink
+    volumes:
+      - nightjar_data:/data
+    networks: [nightjar-net]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:80/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  ollama:
+    image: ollama/ollama:latest
+    volumes:
+      - ollama_data:/root/.ollama
+    networks: [nightjar-net]
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    restart: unless-stopped
+
+  ollama-init:
+    image: ollama/ollama:latest
+    depends_on:
+      ollama:
+        condition: service_healthy
+    environment:
+      - OLLAMA_HOST=http://ollama:11434
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["ollama pull ${OLLAMA_MODEL:-qwen2.5:7b} && echo model ready"]
+    networks: [nightjar-net]
+    restart: "no"
+
+  attacker:
+    build: ./attacker
+    environment:
+      - NIGHTJAR_URL=http://nightjar:8000/mcp
+      - OLLAMA_HOST=http://ollama:11434
+      - OLLAMA_MODEL=${OLLAMA_MODEL:-qwen2.5:7b}
+    volumes:
+      - nightjar_data:/data
+    networks: [nightjar-net]
+    command: ["sleep", "infinity"]
+
+  console:
+    build: ./console
+    depends_on:
+      ollama-init:
+        condition: service_completed_successfully
+      nightjar:
+        condition: service_healthy
+    environment:
+      - OLLAMA_HOST=http://ollama:11434
+      - OLLAMA_MODEL=${OLLAMA_MODEL:-qwen2.5:7b}
+      - NIGHTJAR_URL=http://nightjar:8000/mcp
+      - ES_URL=http://elasticsearch:9200
+    volumes:
+      - nightjar_data:/data
+    ports:
+      - "8501:8501"
+    networks: [nightjar-net]
+
+networks:
+  nightjar-net:
+    driver: bridge
+
+volumes:
+  ollama_data:
+  nightjar_data:

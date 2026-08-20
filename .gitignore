@@ -1,0 +1,34 @@
+﻿# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.uv-cache/
+
+# Secrets — never commit real env files
+.env
+!.env.example
+
+# Certs/keys generated locally
+certs/
+*.pem
+*.key
+*.crt
+
+# Observability/telemetry caches
+.logfire/
+
+# Runtime/generated data (review before excluding — see note below)
+Module14-MCP-Observability-Lab/data/
+Module14-MCP-Observability-Lab/logs/
+Module14-MCP-Observability-Lab/sandbox/
+
+# OS/editor cruft
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Node (in case any module adds JS tooling later)
+node_modules/

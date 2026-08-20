@@ -1,0 +1,208 @@
+name: module8-soc-range
+
+services:
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.15.3
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - xpack.ml.enabled=false
+      - ES_JAVA_OPTS=-Xms1g -Xmx1g
+      - bootstrap.memory_lock=false
+    ulimits:
+      memlock: { soft: -1, hard: -1 }
+    mem_limit: 2g
+    ports: ["9200:9200"]
+    networks: [soc-net]
+
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.15.3
+    depends_on:
+      elasticsearch: { condition: service_started }
+    environment:
+      - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+      - SERVER_HOST=0.0.0.0
+      - XPACK_ENCRYPTEDSAVEDOBJECTS_ENCRYPTIONKEY=lab_encsaved_key_change_me_0123456789abcd
+      - XPACK_SECURITY_ENCRYPTIONKEY=lab_security_key_change_me_0123456789abcdef
+      - XPACK_REPORTING_ENCRYPTIONKEY=lab_reporting_key_change_me_0123456789abcd
+    mem_limit: 1500m
+    ports: ["5601:5601"]
+    networks: [soc-net]
+
+  elk-seed:
+    build: ./elk-seed
+    depends_on:
+      elasticsearch: { condition: service_started }
+    environment:
+      - ES_URL=http://elasticsearch:9200
+      - BAD_IP=${BAD_IP:-185.220.101.1}
+      - BAD_DOMAIN=${BAD_DOMAIN:-malicious-c2.example}
+      - NIGHTJAR_DATA=/data
+    volumes: ["soc_data:/data"]
+    networks: [soc-net]
+    restart: "no"
+
+  elk-mcp:
+    build: ./elk-mcp
+    depends_on:
+      elk-seed: { condition: service_completed_successfully }
+    environment:
+      - ES_URL=http://elasticsearch:9200
+    networks: [soc-net]
+    command: ["sleep", "infinity"]
+
+  misp-redis:
+    image: valkey/valkey:7.2
+    command: valkey-server --requirepass ${REDIS_PASSWORD:-redispassword} --save ""
+    environment:
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-redispassword}
+    networks: [soc-net]
+    healthcheck:
+      test: ["CMD-SHELL", "valkey-cli -a $${REDIS_PASSWORD:-redispassword} ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  misp-db:
+    image: mariadb:10.11
+    environment:
+      - MYSQL_USER=${MYSQL_USER:-misp}
+      - MYSQL_PASSWORD=${MYSQL_PASSWORD:-misp-lab-pass}
+      - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD:-misp-root-pass}
+      - MYSQL_DATABASE=${MYSQL_DATABASE:-misp}
+    command: --innodb-buffer-pool-size=512M --innodb-change-buffering=none --innodb-io-capacity=1000
+    cap_add: [SYS_NICE]
+    volumes: ["misp_db:/var/lib/mysql"]
+    networks: [soc-net]
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      start_period: 120s
+      start_interval: 5s
+      interval: 15s
+      timeout: 5s
+      retries: 10
+
+  misp-core:
+    image: ghcr.io/misp/misp-docker/misp-core:latest
+    depends_on:
+      misp-db: { condition: service_healthy }
+      misp-redis: { condition: service_healthy }
+    environment:
+      - BASE_URL=https://localhost:8443
+      - MYSQL_HOST=misp-db
+      - MYSQL_USER=${MYSQL_USER:-misp}
+      - MYSQL_PASSWORD=${MYSQL_PASSWORD:-misp-lab-pass}
+      - MYSQL_DATABASE=${MYSQL_DATABASE:-misp}
+      - REDIS_HOST=misp-redis
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-redispassword}
+      - ADMIN_EMAIL=admin@admin.test
+      - ADMIN_PASSWORD=${MISP_ADMIN_PASSWORD:-Admin-lab-pass-1}
+      - ADMIN_KEY=${MISP_ADMIN_KEY}
+      - ADMIN_ORG=LAB
+      - ENCRYPTION_KEY=${MISP_ENCRYPTION_KEY:-change-this-lab-encryption-key}
+      - DISABLE_IPV6=true
+    ports: ["8443:443"]
+    volumes:
+      - misp_configs:/var/www/MISP/app/Config/
+      - misp_logs:/var/www/MISP/app/tmp/logs/
+      - misp_files:/var/www/MISP/app/files/
+      - misp_ssl:/etc/nginx/certs/
+      - misp_gnupg:/var/www/MISP/.gnupg/
+    networks: [soc-net]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -ks https://localhost/users/heartbeat > /dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 120s
+
+  misp-seed:
+    build: ./misp-seed
+    depends_on:
+      misp-core: { condition: service_healthy }
+    environment:
+      - MISP_URL=https://misp-core
+      - MISP_KEY=${MISP_ADMIN_KEY}
+      - VERIFY_TLS=false
+      - BAD_IP=${BAD_IP:-185.220.101.1}
+      - BAD_DOMAIN=${BAD_DOMAIN:-malicious-c2.example}
+    networks: [soc-net]
+    restart: "no"
+
+  misp-mcp:
+    build: ./misp-mcp
+    depends_on:
+      misp-core: { condition: service_healthy }
+    environment:
+      - MISP_URL=https://misp-core
+      - MISP_KEY=${MISP_ADMIN_KEY}
+      - VERIFY_TLS=false
+    networks: [soc-net]
+    command: ["sleep", "infinity"]
+
+
+
+  cortex-es:
+    image: docker.elastic.co/elasticsearch/elasticsearch:7.10.2
+    environment:
+      - discovery.type=single-node
+      - ES_JAVA_OPTS=-Xms1g -Xmx1g
+      - xpack.security.enabled=false
+    ulimits:
+      memlock: { soft: -1, hard: -1 }
+    mem_limit: 1500m
+    volumes: ["cortex_es_data:/usr/share/elasticsearch/data"]
+    networks: [soc-net]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -s 'http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=2s' | grep -Eq 'yellow|green' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 40s
+
+  cortex:
+    build: ./cortex
+    depends_on:
+      cortex-es: { condition: service_healthy }
+    environment:
+      - JVM_OPTS=-Xms512m -Xmx512m
+    volumes:
+      - ./cortex/application.conf:/etc/cortex/application.conf
+    mem_limit: 1200m
+    ports: ["9001:9001"]
+    networks: [soc-net]
+
+  ir-mcp:
+    build: ./ir-mcp
+    depends_on:
+      kibana:
+        condition: service_started
+      cortex:
+        condition: service_started
+    environment:
+      - CASE_BACKEND=kibana
+      - KIBANA_URL=http://kibana:5601
+      - ES_URL=http://elasticsearch:9200
+      - CASES_INDEX=cases-lab
+      - CORTEX_URL=http://cortex:9001
+      - CORTEX_API_KEY=${CORTEX_API_KEY:-}
+      - VERIFY_TLS=false
+      - IR_ALLOW_CASE_WRITES=${IR_ALLOW_CASE_WRITES:-false}
+      - IR_ALLOW_OBSERVABLE_WRITES=${IR_ALLOW_OBSERVABLE_WRITES:-false}
+      - IR_ALLOW_ANALYZER_RUNS=${IR_ALLOW_ANALYZER_RUNS:-false}
+    networks: [soc-net]
+    command: ["sleep", "infinity"]
+
+networks:
+  soc-net:
+    driver: bridge
+
+volumes:
+  soc_data:
+  misp_db:
+  misp_configs:
+  misp_logs:
+  misp_files:
+  misp_ssl:
+  misp_gnupg:
+  cortex_es_data:

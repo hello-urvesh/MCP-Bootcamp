@@ -1,0 +1,1 @@
+threat_id,element,asset,precondition,abuse_case,security_impact,stride,owasp_llm_2026,owasp_agentic_2026,existing_control,control_gap,likelihood,impact,risk,validation_evidence,recommended_action

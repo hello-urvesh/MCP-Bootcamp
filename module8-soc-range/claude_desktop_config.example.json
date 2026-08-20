@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "elk-siem": {
+      "command": "docker",
+      "args": ["compose", "-f", "/ABS/PATH/module8-soc-range/docker-compose.yml", "exec", "-T", "elk-mcp", "python", "/app/server.py"]
+    },
+    "misp": {
+      "command": "docker",
+      "args": ["compose", "-f", "/ABS/PATH/module8-soc-range/docker-compose.yml", "exec", "-T", "misp-mcp", "python", "/app/server.py"]
+    },
+    "ir-soar": {
+      "command": "docker",
+      "args": ["compose", "-f", "/ABS/PATH/module8-soc-range/docker-compose.yml", "exec", "-T", "ir-mcp", "python", "/app/server.py"]
+    }
+  }
+}

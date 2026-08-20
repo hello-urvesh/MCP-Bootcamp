@@ -1,0 +1,43 @@
+name: module6-ti-mcp
+
+x-runtime-defaults: &runtime-defaults
+  stdin_open: true
+  tty: false
+  read_only: true
+  init: true
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+  pids_limit: 128
+  mem_limit: 512m
+  cpus: 1.0
+  tmpfs:
+    - /tmp:rw,noexec,nosuid,size=64m
+
+services:
+  gti:
+    <<: *runtime-defaults
+    build:
+      context: ./gti
+    image: module6-gti-mcp:0.1.2
+    environment:
+      VT_APIKEY: ${VIRUSTOTAL_API_KEY:-}
+
+  starter:
+    <<: *runtime-defaults
+    build:
+      context: ./starter
+    image: module6-ioc-starter:1.0
+    environment:
+      VIRUSTOTAL_API_KEY: ${VIRUSTOTAL_API_KEY:-}
+
+  tip:
+    <<: *runtime-defaults
+    build:
+      context: ./tip
+    image: module6-ti-tip:1.0
+    environment:
+      VIRUSTOTAL_API_KEY: ${VIRUSTOTAL_API_KEY:-}
+      ABUSEIPDB_API_KEY: ${ABUSEIPDB_API_KEY:-}
+      OTX_API_KEY: ${OTX_API_KEY:-}

@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "security-detections-hosted": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://detect.michaelhaag.org/api/mcp/mcp",
+        "--header",
+        "Authorization: Bearer REPLACE_WITH_HOSTED_TOKEN"
+      ]
+    }
+  }
+}

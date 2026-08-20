@@ -1,0 +1,16 @@
+flowchart TB
+    OP["Operator"]
+    HOST["MCP host and model"]
+    SERVER["SecOps Case Assistant"]
+    ALERTS[("Alert store")]
+    RUNBOOKS[("Runbook store")]
+    CASES[("Case store")]
+    API["Threat intelligence and notification API"]
+
+    OP -->|TODO: intent and approval| HOST
+    HOST -->|TODO: MCP request| SERVER
+    SERVER -->|TODO: alert query| ALERTS
+    SERVER -->|TODO: file read| RUNBOOKS
+    SERVER -->|TODO: case write| CASES
+    SERVER -->|TODO: HTTP request| API
+    SERVER -.TODO: tool result.-> HOST

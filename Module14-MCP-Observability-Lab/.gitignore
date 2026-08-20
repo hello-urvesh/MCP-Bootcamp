@@ -1,0 +1,8 @@
+.logfire/
+.pytest_cache/
+.uv-cache/
+.venv/
+__pycache__/
+logs/*.ndjson
+data/expenses.json
+sandbox/

@@ -1,0 +1,12 @@
+[project]
+name = "module10-threat-model-lab"
+version = "1.0.0"
+description = "Live MCP attack surface inventory and threat modeling lab"
+requires-python = ">=3.11,<4.0"
+dependencies = [
+  "fastmcp==3.4.7",
+  "mcp==1.29.0",
+]
+
+[tool.uv]
+package = false

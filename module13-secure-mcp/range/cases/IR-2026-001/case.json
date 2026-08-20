@@ -1,0 +1,7 @@
+{
+  "case_id": "IR-2026-001",
+  "title": "Suspicious identity activity",
+  "severity": "high",
+  "status": "open",
+  "owner": "soc-tier2"
+}

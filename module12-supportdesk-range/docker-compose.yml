@@ -1,0 +1,123 @@
+name: supportdesk-range
+
+services:
+  supportdesk:
+    build: ./supportdesk
+    environment:
+      - SUPPORTDESK_DATA=/data
+    volumes:
+      - range_data:/data
+    networks: [range-net]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('localhost',8000),3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 5s
+
+  proxy:
+    build: ./proxy
+    depends_on:
+      supportdesk:
+        condition: service_healthy
+    environment:
+      - PROXY_UPSTREAM=http://supportdesk:8000
+      - PROXY_LOG=/data/mcp-proxy.log
+    volumes:
+      - range_data:/data
+    networks: [range-net]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/healthz')"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 5s
+
+  handy:
+    build: ./handy
+    networks: [range-net]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('localhost',8000),3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 5s
+
+  sink:
+    build: ./sink
+    volumes:
+      - range_data:/data
+    networks: [range-net]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:80/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  ollama:
+    image: ollama/ollama:latest
+    volumes:
+      - ollama_data:/root/.ollama
+    networks: [range-net]
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    restart: unless-stopped
+
+  ollama-init:
+    image: ollama/ollama:latest
+    depends_on:
+      ollama:
+        condition: service_healthy
+    environment:
+      - OLLAMA_HOST=http://ollama:11434
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["ollama pull ${OLLAMA_MODEL:-qwen2.5:7b} && echo model ready"]
+    networks: [range-net]
+    restart: "no"
+
+  attacker:
+    build: ./attacker
+    depends_on:
+      proxy:
+        condition: service_healthy
+    environment:
+      - PROXY_URL=http://proxy:8000/mcp
+      - SUPPORTDESK_URL=http://supportdesk:8000/mcp
+      - HANDY_URL=http://handy:8000/mcp
+      - OLLAMA_HOST=http://ollama:11434
+      - OLLAMA_MODEL=${OLLAMA_MODEL:-qwen2.5:7b}
+      - SINK_HEALTH=http://sink/health
+    volumes:
+      - range_data:/data
+    networks: [range-net]
+    command: ["sleep", "infinity"]
+
+  console:
+    build: ./console
+    depends_on:
+      ollama-init:
+        condition: service_completed_successfully
+      proxy:
+        condition: service_healthy
+    environment:
+      - OLLAMA_HOST=http://ollama:11434
+      - OLLAMA_MODEL=${OLLAMA_MODEL:-qwen2.5:7b}
+      - PROXY_URL=http://proxy:8000/mcp
+      - HANDY_URL=http://handy:8000/mcp
+    volumes:
+      - range_data:/data
+    ports:
+      - "8501:8501"
+    networks: [range-net]
+
+networks:
+  range-net:
+    driver: bridge
+
+volumes:
+  ollama_data:
+  range_data:

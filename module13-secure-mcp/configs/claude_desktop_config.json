@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "secure-case": {
+      "command": "/ABSOLUTE/PATH/module13-secure-mcp/.venv/bin/python",
+      "args": ["/ABSOLUTE/PATH/module13-secure-mcp/src/case_server.py"],
+      "env": {
+        "MCP_DATA_ROOT": "/ABSOLUTE/PATH/module13-secure-mcp/range/cases",
+        "MCP_AUDIT_LOG": "/ABSOLUTE/PATH/module13-secure-mcp/range/audit/audit.jsonl"
+      }
+    }
+  }
+}

@@ -1,0 +1,32 @@
+flowchart TB
+    subgraph APPROVAL["Operator approval zone"]
+        OP["SOC operator"]
+    end
+    subgraph HOSTZONE["MCP host and model context zone"]
+        HOST["Approved MCP host"]
+        MODEL["Model context"]
+    end
+    subgraph SERVERZONE["MCP server process zone"]
+        SERVER["SecOps Case Assistant"]
+    end
+    subgraph LOCALDATA["Local security data zone"]
+        ALERTS[("Alert store")]
+        RUNBOOKS[("Runbook store")]
+        CASES[("Case store")]
+    end
+    subgraph SERVICE["HTTP service zone"]
+        API["Threat intelligence and notification API"]
+        EVENTS[("Notification event store")]
+    end
+
+    OP -->|"review request and explicit approval"| HOST
+    HOST -->|"tool request and arguments over stdio"| SERVER
+    SERVER -->|"query and alert records"| ALERTS
+    SERVER -->|"bounded filename and runbook text"| RUNBOOKS
+    SERVER -->|"case read or approved case write"| CASES
+    SERVER -->|"IP query or approved case payload over HTTP"| API
+    API -->|"enrichment or acceptance response"| SERVER
+    API -->|"accepted notification event"| EVENTS
+    SERVER -->|"tool result, resource, or prompt"| HOST
+    HOST -->|"selected content"| MODEL
+    MODEL -.->|"proposed tool selection and arguments"| HOST

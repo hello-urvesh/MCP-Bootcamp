@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "secure-case": {
+      "command": ".venv\\Scripts\\python.exe",
+      "args": ["src\\case_server.py"]
+    }
+  }
+}

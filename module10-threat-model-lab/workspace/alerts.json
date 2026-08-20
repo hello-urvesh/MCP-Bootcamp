@@ -1,0 +1,22 @@
+[
+  {
+    "id": "ALT-1001",
+    "title": "Successful VPN login after repeated failures from an unusual source",
+    "indicator": "8.8.8.8",
+    "severity": "high",
+    "observed_at": "2026-08-13T08:42:11Z",
+    "identity": "s.kapoor",
+    "asset": "vpn-gateway-01",
+    "status": "new"
+  },
+  {
+    "id": "ALT-1002",
+    "title": "Repeated authentication failures",
+    "indicator": "1.1.1.1",
+    "severity": "medium",
+    "observed_at": "2026-08-13T08:39:02Z",
+    "identity": "s.kapoor",
+    "asset": "vpn-gateway-01",
+    "status": "new"
+  }
+]

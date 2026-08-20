@@ -1,0 +1,18 @@
+localhost:8443 {
+	tls /certs/localhost.pem /certs/localhost-key.pem
+
+	@bad_origin {
+		header Origin *
+		not header Origin https://localhost:8443
+	}
+	respond @bad_origin "origin not allowed" 403
+
+	reverse_proxy expense-mcp:8000
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+}

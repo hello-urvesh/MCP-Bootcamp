@@ -1,0 +1,47 @@
+{
+  "uuid": "70000000-0000-4000-8000-000000000001",
+  "date": "2026-08-15",
+  "info": "Northstar payroll credential lure",
+  "distribution": "0",
+  "threat_level_id": "2",
+  "analysis": "1",
+  "published": false,
+  "Attribute": [
+    {
+      "uuid": "71000000-0000-4000-8000-000000000001",
+      "category": "Network activity",
+      "type": "domain",
+      "value": "secure-payroll.example",
+      "to_ids": true,
+      "distribution": "5",
+      "comment": "Credential collection domain from email analysis"
+    },
+    {
+      "uuid": "71000000-0000-4000-8000-000000000002",
+      "category": "Network activity",
+      "type": "url",
+      "value": "https://secure-payroll.example/login",
+      "to_ids": true,
+      "distribution": "5",
+      "comment": "URL extracted from the message"
+    },
+    {
+      "uuid": "71000000-0000-4000-8000-000000000003",
+      "category": "Network activity",
+      "type": "ip-dst",
+      "value": "203.0.113.77",
+      "to_ids": true,
+      "distribution": "5",
+      "comment": "Resolved destination observed by the proxy"
+    },
+    {
+      "uuid": "71000000-0000-4000-8000-000000000004",
+      "category": "Payload delivery",
+      "type": "email-src",
+      "value": "payroll-helpdesk@secure-payroll.example",
+      "to_ids": true,
+      "distribution": "5",
+      "comment": "Displayed sender address"
+    }
+  ]
+}

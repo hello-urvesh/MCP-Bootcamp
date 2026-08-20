@@ -1,0 +1,25 @@
+name: expense-tracker-mcp
+services:
+  expense-mcp:
+    build: .
+    environment:
+      - EXPENSE_TOKEN=${EXPENSE_TOKEN:?set EXPENSE_TOKEN in .env}
+      - EXPENSE_DB=/data/expenses.json
+    volumes:
+      - expense_data:/data
+    networks: [mcp-net]
+
+  caddy:
+    image: caddy:2
+    depends_on: [expense-mcp]
+    ports:
+      - "8443:8443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./certs:/certs:ro
+    networks: [mcp-net]
+
+volumes:
+  expense_data:
+networks:
+  mcp-net:

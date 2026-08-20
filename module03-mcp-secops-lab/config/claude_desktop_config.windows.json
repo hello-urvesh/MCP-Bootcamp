@@ -1,0 +1,40 @@
+{
+  "mcpServers": {
+    "virustotal-lab": {
+      "command": "cmd",
+      "args": [
+        "/c",
+        "npx",
+        "-y",
+        "@burtthecoder/mcp-virustotal@1.0.25"
+      ],
+      "env": {
+        "VIRUSTOTAL_API_KEY": "REPLACE_WITH_LAB_KEY"
+      }
+    },
+    "security-detections-lab": {
+      "command": "cmd",
+      "args": [
+        "/c",
+        "npx",
+        "-y",
+        "security-detections-mcp@3.3.0"
+      ],
+      "env": {
+        "SIGMA_PATHS": "C:\\Users\\account\\mcp-security-lab\\detections\\sigma\\rules,C:\\Users\\account\\mcp-security-lab\\detections\\sigma\\rules-threat-hunting"
+      }
+    },
+    "mitre-attack-lab": {
+      "command": "cmd",
+      "args": [
+        "/c",
+        "npx",
+        "-y",
+        "mitre-attack-mcp@1.0.1"
+      ],
+      "env": {
+        "ATTACK_DOMAIN": "enterprise-attack"
+      }
+    }
+  }
+}

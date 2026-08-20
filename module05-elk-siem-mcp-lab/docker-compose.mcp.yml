@@ -1,0 +1,27 @@
+services:
+  elk-mcp:
+    build:
+      context: ./elk-mcp
+    container_name: elk-lab-mcp
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    environment:
+      ELASTICSEARCH_URL: http://elasticsearch:9200
+      ELASTIC_API_KEY: ${ELASTIC_API_KEY:?ELASTIC_API_KEY is missing from .env}
+      MCP_TRANSPORT: http
+      MCP_HOST: 0.0.0.0
+      MCP_PORT: "8000"
+      LOG_LEVEL: INFO
+    ports:
+      - "127.0.0.1:8000:8000"
+    read_only: true
+    tmpfs:
+      - /tmp:size=32m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    restart: unless-stopped
+    networks:
+      - elk

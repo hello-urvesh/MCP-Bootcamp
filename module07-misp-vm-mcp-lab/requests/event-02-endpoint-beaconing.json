@@ -1,0 +1,38 @@
+{
+  "uuid": "70000000-0000-4000-8000-000000000002",
+  "date": "2026-08-15",
+  "info": "Northstar finance endpoint beaconing",
+  "distribution": "0",
+  "threat_level_id": "2",
+  "analysis": "1",
+  "published": false,
+  "Attribute": [
+    {
+      "uuid": "72000000-0000-4000-8000-000000000001",
+      "category": "Network activity",
+      "type": "ip-dst",
+      "value": "203.0.113.77",
+      "to_ids": true,
+      "distribution": "5",
+      "comment": "Destination from EDR network telemetry"
+    },
+    {
+      "uuid": "72000000-0000-4000-8000-000000000002",
+      "category": "Network activity",
+      "type": "domain",
+      "value": "update-cdn.example",
+      "to_ids": true,
+      "distribution": "5",
+      "comment": "Hostname from DNS telemetry"
+    },
+    {
+      "uuid": "72000000-0000-4000-8000-000000000003",
+      "category": "Payload delivery",
+      "type": "sha256",
+      "value": "65f49a27d3cde6672e5e23d53a1c8b23f5dccd893eb19609a287f77e6d13748e",
+      "to_ids": true,
+      "distribution": "5",
+      "comment": "SHA256 of the harmless text misp-mcp-lab-sample"
+    }
+  ]
+}
